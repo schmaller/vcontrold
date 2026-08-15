@@ -7,7 +7,7 @@ import json
 from datetime import datetime
 from time import strftime,localtime,mktime,sleep,time
 
-WW_TEMP=[42,60]    # warm and hot
+WW_TEMP=[42,64]    # warm and hot
 WEEKDAYS=['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 
 app = Flask(__name__)
@@ -102,20 +102,25 @@ def makeItHot(temp):
    wwidx = 0
    if temp == "hot":
      wwidx = 1
+   # set the temperature
    sData = subprocess.check_output(['/usr/bin/vclient', '-c', 'setTempWWsoll ' + str(WW_TEMP[wwidx])], text=True, stderr=subprocess.STDOUT)
    if 'SRV ERR' in sData:
       raise Exception('Error calling vclient setting WWTemp: ' + sData)
-      
+   # stop Befuellung   
+   sData = subprocess.check_output(['/usr/bin/vclient', '-c', 'setEntlueftBefuell NA'], text=True, stderr=subprocess.STDOUT)
+   if 'SRV ERR' in sData:
+      raise Exception('Error calling vclient stopping Befuellung: ' + sData)
+   # plan WW heating for now and wait 60s
    sData = subprocess.check_output(['/usr/bin/vclient', '-c', 'setTimerWW'+weekday + ' ' + tStart + ' ' + tStop], text=True, stderr=subprocess.STDOUT)
    if 'SRV ERR' in sData:
       raise Exception('Error calling vclient setting WW timer: ' + sData)
-   
    sleep(60)
+   # reset heating plan
    sData = subprocess.check_output(['/usr/bin/vclient', '-c', 'setTimerWW'+weekday + ' -- --'], text=True, stderr=subprocess.STDOUT)
    if 'SRV ERR' in sData:
       raise Exception('Error calling vclient resetting WW timer: ' + sData)
 
-# Ermittelt 1x täglich den Zeitpunkt der letzten WW Erhitzung auf min. 60°
+# Ermittelt alle 2h den Zeitpunkt der letzten WW Erhitzung auf min. 60°
 def readLast60():
    file='/tmp/last60'
    fst=None
@@ -125,7 +130,7 @@ def readLast60():
    except:
       pass
 
-   if fst == None or fst.st_mtime < time() - 60*60*24:
+   if fst == None or fst.st_mtime < time() - 60*60*2:
       with open(file, mode='w') as fd:
          subprocess.run(['jq', '[._default[] | select(.getTempWWist>"60.00000")][-1]', '/home/pi/vclient_db.json'], stdout=fd)
     

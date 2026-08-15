@@ -8,29 +8,33 @@ import syslog
 import json
 import subprocess
 
-_CYCLE_ON_TIME=90
+_CYCLE_ON_TIME=60
 _CYCLE_OFF_TIME=20
 _CYCLE_DB_TIME=600
-_MIN_ON_WW_TEMP_IST=34
-_MIN_ON_K_TEMP_DIFF=0.5
-_MIN_ON_WW_TEMP_DIFF=4
+_MIN_ON_WW_TEMP_IST=32
+_MIN_ON_K_TEMP_DIFF=1
+_MIN_ON_WW_TEMP_DIFF=2
 _MAX_OFF_K_TEMP_DIFF=15
 _MIN_ON_REPEAT=5*60
 _MAX_ON_TEMP_A=21
 _MIN_BEFUELL_DURATION=30
-_MAX_BEFUELL_DURATION=60*20
+_MAX_BEFUELL_DURATION=60*30
+_CYCLE_MQTT_TIME=180                          # set to 0 to skip MQTT processing
+_MQTT_SERVER='vps1.schmaller.de'
+_MQTT_TOPIC='de/schmaller/hub/heater1/data'
 
 syslog.openlog(ident='vito_watcher', logoption=syslog.LOG_PID, facility=syslog.LOG_DAEMON)
 db = TinyDB('/home/pi/vclient_db.json')
 # db = TinyDB('/home/pi/vclient_db.json', storage=CachingMiddleware(JSONStorage))
 # table = db.table('table_name', cache_size=30)
 writtenTs=0
+mqttTs=0
 startBefuellung=0
 kSoll=0
 jData = {}
 
 def readValues():
-      global writtenTs,db,jData
+      global writtenTs,mqttTs,db,jData
       retry = 3
 
       while True:
@@ -70,6 +74,17 @@ def readValues():
          db = TinyDB('/home/pi/vclient_db.json')
          db.insert(jData)
    
+      # MQTT publish every n seconds
+      if _CYCLE_MQTT_TIME > 0 and now-mqttTs > _CYCLE_MQTT_TIME:
+         mqttTs=now
+         try:
+            subprocess.run(['/usr/bin/mosquitto_pub', '-h', _MQTT_SERVER, '-r', '-t', _MQTT_TOPIC, '-m', str(jData)], timeout=10)
+         except subprocess.CalledProcessError as e:
+            print('Error calling mosquitto_pub:')
+            print(e)
+         except subprocess.TimeoutExpired as e:
+            print('Timeout publishing MQTT message')
+            
       print(', '.join(k+'='+jData[k] for k in jData))
       
       return
