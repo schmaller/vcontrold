@@ -35,9 +35,8 @@ und kann anschließend von dort über den Mischer der FBH zugeführt werden.
 
 Zur Steuerung des ganzen habe ich ein [kleines Python-Skript](https://github.com/schmaller/vcontrold/tree/master/tools/vito_watcher) geschrieben,
 welches auf einem Raspberry Pi Zero läuft, der mit einem USB-OptoLink-Adapter an der Vitodens angeschlossen ist.
-Dieses fragt die relevanten Temparatur- und Statuswerte der Heitung ab und entscheidet, wann und für wie lange die Befüllungsfunktion eingeschaltet wird.
-Darüberhinaus werden in regelmäßigen Zeitintervallen die ermittelten Werte in eine rudimäntäre JSON-DB geschrieben.
-
+Dieses Skript fragt die relevanten Temparatur- und Statuswerte der Heizung ab und entscheidet, wann und für wie lange die Befüllungsfunktion eingeschaltet wird.
+Darüberhinaus werden in regelmäßigen Zeitintervallen die ermittelten Werte in eine rudimäntäre JSON-DB geschrieben oder auch optional an einen MQTT Broker gesendet. 
 Vorraussetzung für die Lauffähigkeit des Skriptes ist ein funktionierender vcontrold und die Erweiterungen in der vito.xml und vcontrol.xml für die Befüllungsfunktion.
 https://github.com/schmaller/vcontrold/tree/master/xml/300
 
