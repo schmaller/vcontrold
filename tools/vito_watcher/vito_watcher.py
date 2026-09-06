@@ -7,6 +7,7 @@ import datetime
 import syslog
 import json
 import subprocess
+import socket
 
 _CYCLE_ON_TIME=60
 _CYCLE_OFF_TIME=20
@@ -20,8 +21,9 @@ _MAX_ON_TEMP_A=21
 _MIN_BEFUELL_DURATION=30
 _MAX_BEFUELL_DURATION=60*30
 _CYCLE_MQTT_TIME=180                          # set to 0 to skip MQTT processing
-_MQTT_SERVER='vps1.schmaller.de'
+_MQTT_SERVER='hub.schmaller.de'
 _MQTT_TOPIC='de/schmaller/hub/heater1/data'
+_HOSTNAME=socket.gethostname()
 
 syslog.openlog(ident='vito_watcher', logoption=syslog.LOG_PID, facility=syslog.LOG_DAEMON)
 db = TinyDB('/home/pi/vclient_db.json')
@@ -78,7 +80,7 @@ def readValues():
       if _CYCLE_MQTT_TIME > 0 and now-mqttTs > _CYCLE_MQTT_TIME:
          mqttTs=now
          try:
-            subprocess.run(['/usr/bin/mosquitto_pub', '-h', _MQTT_SERVER, '-r', '-t', _MQTT_TOPIC, '-m', str(jData)], timeout=10)
+            subprocess.run(['/usr/bin/mosquitto_pub', '-i', _HOSTNAME, '-h', _MQTT_SERVER, '-p', '8883', '-u', 'raspi2', '-P', 'l7iEKSLbxvevOlJ/entuCA==', '-r', '-t', _MQTT_TOPIC, '-m', str(jData)], timeout=10)
          except subprocess.CalledProcessError as e:
             print('Error calling mosquitto_pub:')
             print(e)
